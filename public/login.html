@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SPY - Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --text-color: #f8fafc;
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --accent-gradient: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+    }
+    body { font-family: 'Outfit', sans-serif; background: var(--bg-color); color: var(--text-color); display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+    .box { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 2rem; border-radius: 16px; width: 300px; text-align: center; }
+    h1 { background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-top: 0; }
+    input { width: 100%; padding: 0.8rem; margin: 0.5rem 0; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.3); color: white; box-sizing: border-box; }
+    button { width: 100%; padding: 0.8rem; border-radius: 8px; border: none; background: var(--accent-gradient); color: white; font-weight: bold; cursor: pointer; margin-top: 1rem; }
+    button:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
+    .hidden { display: none; }
+    .error-msg { color: #ef4444; font-size: 0.85rem; margin-top: 1rem; display: none; }
+    .resend-text { font-size: 0.85rem; color: #94a3b8; margin-top: 1rem; cursor: pointer; }
+    .resend-text.disabled { cursor: not-allowed; opacity: 0.5; }
+  </style>
+</head>
+<body>
+  <div class="box" id="step1">
+    <h1>SPY</h1>
+    <p>A quiet anonymous space.</p>
+    <input type="text" id="mobile" placeholder="Mobile Number" />
+    <button onclick="sendOTP()">Get OTP</button>
+  </div>
+
+  <div class="box hidden" id="step2">
+    <h1>Verify OTP</h1>
+    <input type="text" id="otp" placeholder="Enter OTP" />
+    <button onclick="verifyOTP()">Verify</button>
+    <div id="error-msg" class="error-msg"></div>
+    <div id="resend-btn" class="resend-text disabled" onclick="resendOTP()">Resend OTP (60s)</div>
+  </div>
+
+  <div class="box hidden" id="step3">
+    <h1>Complete Profile</h1>
+    <input type="text" id="pincode" placeholder="Pincode (e.g. 203131)" />
+    <input type="text" id="name" placeholder="Name (Optional)" />
+    <button onclick="completeProfile()">Enter SPY</button>
+  </div>
+
+  <script>
+    let mobileNumber = '';
+    let resendTimer = null;
+    let resendSeconds = 60;
+
+    function showError(msg) {
+      const errDiv = document.getElementById('error-msg');
+      errDiv.innerText = msg;
+      errDiv.style.display = 'block';
+    }
+
+    function startResendTimer() {
+      const resendBtn = document.getElementById('resend-btn');
+      resendSeconds = 60;
+      resendBtn.classList.add('disabled');
+      
+      if (resendTimer) clearInterval(resendTimer);
+      
+      resendTimer = setInterval(() => {
+        resendSeconds--;
+        if (resendSeconds <= 0) {
+          clearInterval(resendTimer);
+          resendBtn.innerText = "Resend OTP";
+          resendBtn.classList.remove('disabled');
+        } else {
+          resendBtn.innerText = `Resend OTP (${resendSeconds}s)`;
+        }
+      }, 1000);
+    }
+
+    async function sendOTP() {
+      mobileNumber = document.getElementById('mobile').value;
+      if (!mobileNumber) return;
+      document.getElementById('error-msg').style.display = 'none';
+
+      const res = await fetch('/api/auth/send-otp', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mobile_number: mobileNumber })
+      });
+      const data = await res.json();
+      
+      if(res.ok) {
+        document.getElementById('step1').classList.add('hidden');
+        document.getElementById('step2').classList.remove('hidden');
+        startResendTimer();
+      } else {
+        alert(data.error || "Error sending OTP");
+      }
+    }
+
+    async function resendOTP() {
+      if (resendSeconds > 0) return;
+      await sendOTP();
+    }
+
+    async function verifyOTP() {
+      const otp = document.getElementById('otp').value;
+      document.getElementById('error-msg').style.display = 'none';
+      
+      const res = await fetch('/api/auth/verify-otp', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mobile_number: mobileNumber, otp })
+      });
+      const data = await res.json();
+      if(res.ok) {
+        localStorage.setItem('spy_token', data.token);
+        if(data.isNewUser || !data.user.pincode) {
+          document.getElementById('step2').classList.add('hidden');
+          document.getElementById('step3').classList.remove('hidden');
+        } else {
+          window.location.href = '/index.html';
+        }
+      } else {
+        showError(data.error);
+        if (data.error.includes('Maximum attempts') || data.error.includes('expired')) {
+          resendSeconds = 0; // allow immediate resend if expired/maxed out
+          document.getElementById('resend-btn').innerText = "Resend OTP";
+          document.getElementById('resend-btn').classList.remove('disabled');
+        }
+      }
+    }
+
+    async function completeProfile() {
+      const pincode = document.getElementById('pincode').value;
+      const name = document.getElementById('name').value;
+      const res = await fetch('/api/auth/complete-profile', {
+        method: 'POST', 
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + localStorage.getItem('spy_token')
+        },
+        body: JSON.stringify({ pincode, name })
+      });
+      if(res.ok) {
+        window.location.href = '/index.html';
+      }
+    }
+  </script>
+</body>
+</html>

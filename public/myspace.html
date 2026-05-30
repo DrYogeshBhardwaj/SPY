@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SPY - My Space</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --text-color: #f8fafc;
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --accent-color: #38bdf8;
+      --accent-gradient: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+    }
+    body { font-family: 'Outfit', sans-serif; background: var(--bg-color); color: var(--text-color); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 2rem; }
+    .header { width: 100%; max-width: 700px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    h1 { background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .nav a { color: var(--accent-color); text-decoration: none; margin-left: 1rem; }
+    .container { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 1.5rem; }
+    
+    .section-title { font-size: 1.5rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 0.5rem; margin-top: 1rem; }
+    
+    .feed { display: flex; flex-direction: column; gap: 1.5rem; }
+    .feed-card { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 16px; padding: 1.5rem; }
+    .content-body { font-size: 1.2rem; margin-bottom: 1rem; }
+    .spy-reply { font-size: 1rem; color: #cbd5e1; padding-left: 1rem; border-left: 2px solid var(--accent-color); font-style: italic; margin-bottom: 1rem; opacity: 0.9; }
+    .meta { color: #94a3b8; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>My Space</h1>
+    <div class="nav">
+      <a href="/index.html">Feed</a>
+    </div>
+  </div>
+
+  <div class="container" id="content">
+    <p>Loading your space...</p>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('spy_token');
+    if(!token) window.location.href = '/login.html';
+
+    async function loadSpace() {
+      const res = await fetch('/api/users/me/space', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      if(!res.ok) {
+        document.getElementById('content').innerHTML = '<p>Error loading space</p>';
+        return;
+      }
+      
+      const data = await res.json();
+      const container = document.getElementById('content');
+      container.innerHTML = '';
+      
+      container.innerHTML += `<div class="section-title">My Questions</div>`;
+      if(data.questions.length === 0) container.innerHTML += `<p>No questions yet.</p>`;
+      data.questions.forEach(q => {
+        container.innerHTML += `
+          <div class="feed-card">
+            <div class="content-body">"${q.content}"</div>
+            ${q.spy_reply ? `<div class="spy-reply">SPY: ${q.spy_reply}</div>` : ''}
+            <div class="meta">♥ ${q.relates_count} Relates</div>
+          </div>
+        `;
+      });
+      
+      container.innerHTML += `<div class="section-title">My Updates</div>`;
+      if(data.updates.length === 0) container.innerHTML += `<p>No updates yet.</p>`;
+      data.updates.forEach(u => {
+        container.innerHTML += `
+          <div class="feed-card">
+            <div class="content-body">"${u.content}"</div>
+            ${u.spy_reply ? `<div class="spy-reply">SPY: ${u.spy_reply}</div>` : ''}
+            <div class="meta">♥ ${u.relates_count} Relates</div>
+          </div>
+        `;
+      });
+    }
+
+    loadSpace();
+  </script>
+</body>
+</html>

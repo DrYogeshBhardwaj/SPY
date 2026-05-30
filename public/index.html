@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SPY - Home</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --text-color: #f8fafc;
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --accent-color: #38bdf8;
+      --accent-gradient: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+      --update-color: #10b981; 
+      --relate-color: #ef4444; 
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Outfit', sans-serif; background: var(--bg-color); color: var(--text-color); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 2rem; }
+    .header { width: 100%; max-width: 700px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    h1 { background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .nav a { color: var(--accent-color); text-decoration: none; margin-left: 1rem; }
+    .container { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 1.5rem; }
+    
+    .ask-box { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 16px; padding: 1.5rem; }
+    .ask-box h2 { font-size: 1.2rem; margin-bottom: 1rem; font-weight: 400; }
+    .ask-box textarea { width: 100%; height: 80px; background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); border-radius: 8px; padding: 1rem; color: white; margin-bottom: 1rem; }
+    .ask-controls { display: flex; justify-content: space-between; align-items: center; }
+    .ask-controls select { background: rgba(0,0,0,0.3); color: white; border: 1px solid var(--glass-border); padding: 0.5rem; border-radius: 8px; }
+    .ask-box button { padding: 0.75rem 2rem; border-radius: 8px; border: none; background: var(--accent-gradient); color: white; font-weight: bold; cursor: pointer; }
+    
+    .filter-system { display: flex; flex-direction: column; gap: 1rem; background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 1.5rem; border-radius: 16px; }
+    .filter-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .filter-label { font-size: 0.9rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; min-width: 70px; }
+    .filter-tabs { display: flex; gap: 0.5rem; }
+    .filter-btn { background: transparent; border: none; color: #94a3b8; padding: 0.4rem 1rem; border-radius: 15px; cursor: pointer; }
+    .filter-btn.active { background: var(--glass-border); color: var(--text-color); }
+    .category-tabs .filter-btn.active { background: var(--accent-gradient); color: white; }
+
+    .feed { display: flex; flex-direction: column; gap: 1.5rem; }
+    .feed-card { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 16px; padding: 1.5rem; }
+    .feed-card.type-update { border-top: 3px solid var(--update-color); }
+    .meta { display: flex; justify-content: space-between; color: #94a3b8; font-size: 0.9rem; margin-bottom: 1rem; }
+    .content-body { font-size: 1.2rem; margin-bottom: 1rem; }
+    .actions { border-top: 1px solid var(--glass-border); padding-top: 1rem; display: flex; align-items: center; gap: 1rem; }
+    .relate-btn { background: transparent; border: 1px solid var(--glass-border); color: #94a3b8; padding: 0.5rem 1rem; border-radius: 20px; cursor: pointer; }
+    .relate-btn.active { border-color: var(--relate-color); color: var(--relate-color); }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>SPY</h1>
+    <div class="nav">
+      <a href="/myspace.html">My Space</a>
+      <a href="#" onclick="logout()">Logout</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="ask-box">
+      <h2>कहिये जी, आज आपके मन में क्या है?</h2>
+      <textarea id="ask-input" placeholder="What's on your mind?"></textarea>
+      <div class="ask-controls">
+        <select id="ask-category">
+          <option value="MAN">🧠 मन</option>
+          <option value="DHAN">💰 धन</option>
+          <option value="TAN">🩺 तन</option>
+          <option value="RELATIONSHIPS">❤️ संबंध</option>
+          <option value="OTHER">📦 अन्य</option>
+        </select>
+        <button onclick="postReflection()">Submit</button>
+      </div>
+    </div>
+
+    <div class="filter-system">
+      <div class="filter-row">
+        <span class="filter-label">Area</span>
+        <div class="filter-tabs">
+          <button class="filter-btn active" onclick="setFilter('geo', 'local', this)">Local</button>
+          <button class="filter-btn" onclick="setFilter('geo', 'state', this)">State</button>
+          <button class="filter-btn" onclick="setFilter('geo', 'country', this)">Country</button>
+        </div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">Topic</span>
+        <div class="filter-tabs category-tabs">
+          <button class="filter-btn active" onclick="setFilter('cat', 'ALL', this)">All</button>
+          <button class="filter-btn" onclick="setFilter('cat', 'MAN', this)">🧠 मन</button>
+          <button class="filter-btn" onclick="setFilter('cat', 'DHAN', this)">💰 धन</button>
+          <button class="filter-btn" onclick="setFilter('cat', 'TAN', this)">🩺 तन</button>
+          <button class="filter-btn" onclick="setFilter('cat', 'RELATIONSHIPS', this)">❤️ संबंध</button>
+        </div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">Show</span>
+        <div class="filter-tabs">
+          <button class="filter-btn active" onclick="setFilter('content', 'ALL', this)">All</button>
+          <button class="filter-btn" onclick="setFilter('content', 'question', this)">❓ Questions</button>
+          <button class="filter-btn" onclick="setFilter('content', 'update', this)">🌱 Updates</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="feed" class="feed">Loading...</div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('spy_token');
+    if(!token) window.location.href = '/login.html';
+
+    let filters = { geo: 'local', cat: 'ALL', content: 'ALL' };
+
+    function logout() {
+      localStorage.removeItem('spy_token');
+      window.location.href = '/login.html';
+    }
+
+    function setFilter(type, value, el) {
+      el.parentElement.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      filters[type] = value;
+      loadFeed();
+    }
+
+    async function postReflection() {
+      const content = document.getElementById('ask-input').value;
+      const category_id = document.getElementById('ask-category').value;
+      if(!content.trim()) return;
+
+      const res = await fetch('/api/reflections', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ type: 'question', content, category_id })
+      });
+      if(res.ok) {
+        document.getElementById('ask-input').value = '';
+        loadFeed();
+      } else {
+        alert("Error posting");
+      }
+    }
+
+    async function relate(id, type, btn) {
+      if(btn.classList.contains('active')) return;
+      const res = await fetch(`/api/reflections/${type}/${id}/relate`, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      if(res.ok) {
+        btn.classList.add('active');
+        const countSpan = btn.querySelector('.count');
+        countSpan.innerText = parseInt(countSpan.innerText) + 1;
+      }
+    }
+
+    const catNames = { 'MAN': '🧠 मन', 'DHAN': '💰 धन', 'TAN': '🩺 तन', 'RELATIONSHIPS': '❤️ संबंध', 'OTHER': '📦 अन्य' };
+
+    async function loadFeed() {
+      const q = new URLSearchParams(filters).toString();
+      const res = await fetch('/api/feed?' + q, {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await res.json();
+      const container = document.getElementById('feed');
+      container.innerHTML = '';
+      
+      if(data.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color:#94a3b8;">No reflections found.</p>';
+        return;
+      }
+
+      data.forEach(item => {
+        const isUpdate = item.type === 'update';
+        const typeIcon = isUpdate ? '🌱 Update' : '❓ Question';
+        container.innerHTML += `
+          <div class="feed-card ${isUpdate ? 'type-update' : ''}">
+            <div class="meta">
+              <span>📍 ${item.location} • ${item.masked_phone}</span>
+              <span>${catNames[item.category_id] || item.category_id}</span>
+            </div>
+            <div class="content-body">
+              ${typeIcon}<br><br>
+              "${item.content}"
+            </div>
+            <div class="actions">
+              <button class="relate-btn" onclick="relate('${item.id}', '${item.type}', this)">
+                ♥ Relate <span class="count">${item.relates_count}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    loadFeed();
+  </script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SPY - Founder Review Panel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --text-color: #f8fafc;
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --accent-color: #38bdf8;
+      --approve: #10b981;
+      --reject: #ef4444;
+      --edit: #f59e0b;
+      --feedback: #8b5cf6;
+    }
+    body { font-family: 'Outfit', sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 2rem; display: flex; flex-direction: column; align-items: center; }
+    .header { width: 100%; max-width: 800px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 1rem; }
+    .policy { background: rgba(239, 68, 68, 0.1); border: 1px solid var(--reject); padding: 1rem; border-radius: 8px; max-width: 800px; width: 100%; margin-bottom: 2rem; font-size: 0.9rem; }
+    
+    .tabs { display: flex; gap: 1rem; margin-bottom: 2rem; max-width: 800px; width: 100%; }
+    .tab-btn { background: transparent; border: 1px solid var(--glass-border); color: #94a3b8; padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; }
+    .tab-btn.active { background: var(--glass-border); color: white; border-color: white; }
+
+    #auth-box { text-align: center; margin-top: 20vh; }
+    #auth-box input { padding: 0.5rem; border-radius: 4px; border: 1px solid var(--glass-border); background: #000; color: #fff; }
+    #auth-box button { padding: 0.5rem 1rem; background: var(--accent-color); color: #000; border: none; border-radius: 4px; cursor: pointer; }
+
+    .feed-container { max-width: 800px; width: 100%; display: flex; flex-direction: column; gap: 1rem; }
+    .card { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 8px; padding: 1.5rem; }
+    .meta { font-size: 0.8rem; color: #94a3b8; margin-bottom: 1rem; text-transform: uppercase; }
+    .content-area textarea { width: 100%; height: 80px; background: rgba(0,0,0,0.3); color: white; border: 1px solid var(--glass-border); padding: 0.5rem; font-family: inherit; font-size: 1rem; resize: vertical; }
+    
+    .actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
+    .btn { padding: 0.5rem 1rem; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; color: white; }
+    .btn-approve { background: var(--approve); }
+    .btn-reject { background: var(--reject); }
+    .btn-edit { background: var(--edit); color: black; }
+    .btn-feedback { background: var(--feedback); }
+  </style>
+</head>
+<body>
+  
+  <div id="auth-box">
+    <h2>Founder Access</h2>
+    <input type="password" id="passcode" placeholder="Enter Passcode" />
+    <button onclick="login()">Enter Air-Lock</button>
+  </div>
+
+  <div id="panel" style="display: none; width: 100%; display: flex; flex-direction: column; align-items: center;">
+    <div class="header">
+      <h2>Founder Review Panel</h2>
+    </div>
+
+    <div class="policy">
+      <strong>CONTENT POLICY STRICTLY ENFORCED:</strong><br>
+      Must remain Respectful, Human, Hopeful, Non-political, Non-religious, Non-abusive. <br>
+      <em>Do not rewrite user stories. Preserve authenticity.</em>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="loadStatus('pending', this)">Pending</button>
+      <button class="tab-btn" onclick="loadStatus('approved', this)">Approved</button>
+      <button class="tab-btn" onclick="loadStatus('rejected', this)">Rejected</button>
+      <button class="tab-btn" onclick="loadStatus('feedback', this)">Feedback</button>
+    </div>
+
+    <div class="feed-container" id="feed"></div>
+  </div>
+
+  <script>
+    let PASSCODE = '';
+
+    function login() {
+      PASSCODE = document.getElementById('passcode').value;
+      if(PASSCODE) {
+        document.getElementById('auth-box').style.display = 'none';
+        document.getElementById('panel').style.display = 'flex';
+        loadStatus('pending', document.querySelector('.tab-btn'));
+      }
+    }
+
+    async function loadStatus(status, btnElement) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if(btnElement) btnElement.classList.add('active');
+
+      const res = await fetch(`/api/admin/content?status=${status}`, {
+        headers: { 'X-Admin-Passcode': PASSCODE }
+      });
+      
+      if(res.status === 401) {
+        alert("Invalid Passcode");
+        window.location.reload();
+        return;
+      }
+      
+      const data = await res.json();
+      renderFeed(data, status);
+    }
+
+    function renderFeed(data, currentStatus) {
+      const container = document.getElementById('feed');
+      container.innerHTML = '';
+      if(data.length === 0) {
+        container.innerHTML = '<p style="color: #94a3b8">No records found for this status.</p>';
+        return;
+      }
+
+      data.forEach(item => {
+        container.innerHTML += `
+          <div class="card" id="card-${item.id}">
+            <div class="meta">${item.type.toUpperCase()} | ${item.category_id} | ${new Date(item.created_at).toLocaleString()}</div>
+            <div class="content-area">
+              <textarea id="text-${item.id}" ${currentStatus !== 'pending' ? 'readonly' : ''}>${item.content}</textarea>
+            </div>
+            ${currentStatus === 'pending' ? `
+              <div class="actions">
+                <button class="btn btn-approve" onclick="review('${item.type}', '${item.id}', 'approve', false)">Approve</button>
+                <button class="btn btn-edit" onclick="review('${item.type}', '${item.id}', 'approve', true)">Edit & Approve</button>
+                <button class="btn btn-reject" onclick="review('${item.type}', '${item.id}', 'reject', false)">Reject (Spam/Abuse)</button>
+                <button class="btn btn-feedback" onclick="review('${item.type}', '${item.id}', 'feedback', false)">Mark as Feedback</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      });
+    }
+
+    async function review(type, id, action, isEdit) {
+      const payload = { action };
+      if(isEdit) {
+        payload.edited_text = document.getElementById(`text-${id}`).value;
+      }
+
+      const res = await fetch(`/api/admin/${type}/${id}/review`, {
+        method: 'POST',
+        headers: { 
+          'X-Admin-Passcode': PASSCODE,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if(res.ok) {
+        document.getElementById(`card-${id}`).remove();
+      } else {
+        alert("Error applying review");
+      }
+    }
+  </script>
+</body>
+</html>
